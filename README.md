@@ -55,3 +55,7 @@ You need JDK 17 or newer and the Android SDK (platform 37).
 ```
 
 To sign a release build, put a `signing.properties` file in the project root with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Git ignores that file and keystores.
+
+## License
+
+[MIT](LICENSE)
