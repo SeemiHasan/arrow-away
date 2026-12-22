@@ -5,12 +5,15 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.TextView;
 
 /** Small helpers for building views in code. */
 final class Ui {
+    static final int BUTTON_HEIGHT_DP = 54;
+
     private Ui() {}
 
     static int dp(Context context, int value) {
@@ -28,13 +31,15 @@ final class Ui {
     static Button button(Context context, boolean primary) {
         Button button = new Button(context);
         button.setAllCaps(false);
-        button.setTextSize(16);
+        // One line that shrinks to fit, so large system text never wraps or cuts off a label.
+        button.setMaxLines(1);
+        button.setAutoSizeTextTypeUniformWithConfiguration(
+                10, 16, 1, TypedValue.COMPLEX_UNIT_SP);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         button.setTextColor(context.getColor(primary ? R.color.on_primary : R.color.ink));
         button.setGravity(Gravity.CENTER);
         button.setStateListAnimator(null);
-        button.setMinHeight(dp(context, 52));
-        int side = dp(context, 12);
+        int side = dp(context, 8);
         button.setPadding(side, 0, side, 0);
         button.setBackground(surface(context, primary ? R.color.primary : R.color.surface, 16));
         return button;

@@ -53,7 +53,8 @@ final class LevelPicker extends LinearLayout {
         Button close = Ui.button(context, false);
         close.setText(R.string.back_to_game);
         close.setOnClickListener(v -> listener.onClosed());
-        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        LayoutParams lp = new LayoutParams(
+                LayoutParams.MATCH_PARENT, Ui.dp(context, Ui.BUTTON_HEIGHT_DP));
         lp.setMargins(side, Ui.dp(context, 8), side, side);
         addView(close, lp);
     }

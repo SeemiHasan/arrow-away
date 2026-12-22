@@ -86,7 +86,7 @@ public final class MainActivity extends Activity
         footer.addView(tools);
         mainButton = Ui.button(this, true);
         footer.addView(mainButton, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+                FrameLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, Ui.BUTTON_HEIGHT_DP)));
         column.addView(footer);
 
         picker = new LevelPicker(this, this);
@@ -107,7 +107,7 @@ public final class MainActivity extends Activity
 
     private void addTool(Button button, int gapDp) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                0, Ui.dp(this, Ui.BUTTON_HEIGHT_DP), 1f);
         lp.setMarginStart(Ui.dp(this, gapDp));
         tools.addView(button, lp);
     }

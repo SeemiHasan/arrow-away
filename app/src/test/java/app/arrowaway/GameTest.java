@@ -253,4 +253,17 @@ public class GameTest {
         prefs().edit().putInt("unlocked", 60).putInt("level", 50).commit();
         shot(open(), "dark_small");
     }
+
+    @Test
+    @Config(qualifiers = "w320dp-h533dp-hdpi", fontScale = 2f)
+    public void buttonLabelsFitWithLargeTextOnASmallPhone() {
+        MainActivity a = open();
+        for (String label : new String[] {"Levels", "Hint (3)", "Restart"}) {
+            TextView button = (TextView) withText(root(a), label);
+            assertEquals(1, button.getLineCount());
+            float room = button.getWidth() - button.getPaddingLeft() - button.getPaddingRight();
+            assertTrue(label, button.getLayout().getLineWidth(0) <= room);
+            assertTrue(label, button.getLayout().getHeight() <= button.getHeight());
+        }
+    }
 }
