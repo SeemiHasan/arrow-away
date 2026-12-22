@@ -1,0 +1,73 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Kept out of the source tree: storeFile, storePassword, keyAlias, keyPassword.
+def signing = new Properties()
+def signingFile = rootProject.file('signing.properties')
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
+android {
+    namespace = 'app.arrowaway'
+    compileSdk = 37
+    enableKotlin = false // plain Java, so no Kotlin library in the app
+
+    defaultConfig {
+        applicationId = 'app.arrowaway'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = '1.0'
+    }
+
+    signingConfigs {
+        release {
+            if (signingFile.exists()) {
+                storeFile = file(signing.storeFile)
+                storePassword = signing.storePassword
+                keyAlias = signing.keyAlias
+                keyPassword = signing.keyPassword
+            }
+            enableV1Signing = false
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+
+    buildTypes {
+        release {
+            debuggable = false
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig = signingFile.exists() ? signingConfigs.release : null
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all { maxHeapSize = '3g' }
+    }
+
+    lint {
+        abortOnError = true
+        checkAllWarnings = false
+        warningsAsErrors = false
+        checkDependencies = true
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+    }
+}
+
+// The app itself has no third-party code. These are only for the tests.
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#EEF1F6</color>
+    <color name="surface">#DDE3EC</color>
+    <color name="ink">#17233B</color>
+    <color name="ink_soft">#4A5770</color>
+    <color name="primary">#17233B</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="ripple">#33808080</color>
+    <color name="dot">#C3CCD9</color>
+    <color name="blocked">#D93A4A</color>
+    <color name="arrow_1">#17233B</color>
+    <color name="arrow_2">#2F74D0</color>
+    <color name="arrow_3">#14857A</color>
+    <color name="arrow_4">#C27608</color>
+    <color name="arrow_5">#7A55B8</color>
+    <color name="icon_background">#17233B</color>
+</resources>
