@@ -2,32 +2,39 @@
 
 A secure, offline Android puzzle game I built with Claude.
 
-The board is full of tangled arrows. Tap one and it slides off the way it points, unless another arrow is in its path, in which case you lose a heart. Clear the board to win.
+Arrows are tangled together on a flat board, or built into a 3D figure you can turn with a finger. Tap one and it slides off the way it points, unless another arrow is in its path, in which case you lose a heart. Clear them all to win.
 
 <p>
-  <img src="docs/level-1.png" width="240" alt="Level 1: nine coloured arrows on a light board">
-  <img src="docs/level-45.png" width="240" alt="Level 45: seventeen arrows in a diamond shape">
-  <img src="docs/level-50-dark.png" width="240" alt="Level 50 in dark mode: twenty-two arrows in a heart shape">
+  <img src="docs/flat-level-1.png" width="200" alt="Flat level 1: eight arrows on a small board">
+  <img src="docs/flat-level-45.png" width="200" alt="Flat level 45: forty tangled arrows in a diamond outline">
+  <img src="docs/ring.png" width="200" alt="3D level 33: a ring built from arrows, in dark mode">
+  <img src="docs/ball.png" width="200" alt="3D level 30: a ball built from arrows, in dark mode">
 </p>
 
 ## Why I made it
 
 I wanted this game on my own phone, and I wanted to learn what building an app with an AI partner is like. I made it with [Claude](https://claude.com), Anthropic's AI model.
 
-**Who did what:** the idea, the goals and the security requirement were mine. Claude wrote the code, the tests and this README, and chose details such as the number of levels and the look.
+**Who did what:** the idea, the goals and the security requirement were mine. Claude wrote the code, the tests and this README, and chose details such as the number of levels and the look. Harder levels and the 3D mode were my idea too.
 
 ## What's inside
 
-- **500 levels, no level files.** Each level is generated on the phone from its number, so level 37 is the same for everyone.
+- **Two modes.** 500 flat levels, and 200 3D levels in nine shapes: cube, pyramid, ball, cross, diamond, ring, heart, hourglass and stairs.
+- **No level files.** Each level is generated on the phone from its number, so level 37 is the same for everyone.
 - **Every level can be solved.** The generator places arrows in the reverse of a winning order. Taking an arrow away can only open paths, so no legal move can leave you stuck.
-- **Plain Java, no third-party code in the app.** The signed app is about 30 KB. JUnit and Robolectric are used for tests only.
-- Hearts, hints, a level picker, saved progress, and light and dark themes.
+- **Hard on purpose.** The generator puts new arrows where they block others, then turns arrows end to end wherever that leaves fewer free moves and the board can still be cleared. Flat boards from level 30 on average more than 70 arrows, with about 25 of them waiting on each other in the longest chain.
+- **3D without a 3D library.** The figures are drawn on a plain Android canvas: every arrow is cut into short tubes, projected with perspective, and painted from back to front.
+- **Plain Java, no third-party code in the app.** The signed app is about 40 KB. JUnit and Robolectric are used for tests only.
+- Hearts, hints, pinch to zoom, a level picker, saved progress, and light and dark themes.
 
 | Where | What |
 |---|---|
-| [`engine/Levels.java`](app/src/main/java/app/arrowaway/engine/Levels.java) | Level generator |
+| [`engine/Levels.java`](app/src/main/java/app/arrowaway/engine/Levels.java) | The list of levels and 3D shapes |
+| [`engine/LevelBuilder.java`](app/src/main/java/app/arrowaway/engine/LevelBuilder.java) | Level generator |
 | [`engine/Board.java`](app/src/main/java/app/arrowaway/engine/Board.java) | Rules of the game |
-| [`BoardView.java`](app/src/main/java/app/arrowaway/BoardView.java) | Drawing, touch and animation |
+| [`PuzzleView.java`](app/src/main/java/app/arrowaway/PuzzleView.java) | Touch and animation |
+| [`BoardView.java`](app/src/main/java/app/arrowaway/BoardView.java) | Drawing the flat board |
+| [`FigureView.java`](app/src/main/java/app/arrowaway/FigureView.java) | Drawing the 3D figures |
 | [`Progress.java`](app/src/main/java/app/arrowaway/Progress.java) | Saved progress |
 
 ## Security
@@ -50,7 +57,7 @@ Storing no secrets and having no accounts means the cryptography and authenticat
 You need JDK 17 or newer and the Android SDK (platform 37).
 
 ```sh
-./gradlew testDebugUnitTest   # rules, all 500 levels, and touch tests of the real screen
+./gradlew testDebugUnitTest   # rules, all 700 levels, and touch tests of the real screen
 ./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
 ```
 

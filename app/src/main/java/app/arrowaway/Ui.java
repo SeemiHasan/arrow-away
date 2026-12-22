@@ -28,13 +28,17 @@ final class Ui {
         return view;
     }
 
+    /** Shrinks the text to fit one line, so large system text never wraps or cuts it off. */
+    static void fitOneLine(TextView view, int largestSp) {
+        view.setMaxLines(1);
+        view.setAutoSizeTextTypeUniformWithConfiguration(
+                10, largestSp, 1, TypedValue.COMPLEX_UNIT_SP);
+    }
+
     static Button button(Context context, boolean primary) {
         Button button = new Button(context);
         button.setAllCaps(false);
-        // One line that shrinks to fit, so large system text never wraps or cuts off a label.
-        button.setMaxLines(1);
-        button.setAutoSizeTextTypeUniformWithConfiguration(
-                10, 16, 1, TypedValue.COMPLEX_UNIT_SP);
+        fitOneLine(button, 16);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         button.setTextColor(context.getColor(primary ? R.color.on_primary : R.color.ink));
         button.setGravity(Gravity.CENTER);
@@ -43,6 +47,14 @@ final class Ui {
         button.setPadding(side, 0, side, 0);
         button.setBackground(surface(context, primary ? R.color.primary : R.color.surface, 16));
         return button;
+    }
+
+    /** Shows which of a row of tab buttons is the current one. */
+    static void select(Button tab, boolean selected) {
+        Context context = tab.getContext();
+        tab.setSelected(selected);
+        tab.setTextColor(context.getColor(selected ? R.color.on_primary : R.color.ink));
+        tab.setBackground(surface(context, selected ? R.color.primary : R.color.surface, 16));
     }
 
     static RippleDrawable surface(Context context, int colorRes, int radius) {

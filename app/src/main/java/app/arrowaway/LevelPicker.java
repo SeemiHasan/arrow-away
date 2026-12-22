@@ -11,8 +11,6 @@ import android.widget.GridView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import app.arrowaway.engine.Levels;
-
 /** Full-screen list of levels. Levels past the furthest one reached stay locked. */
 final class LevelPicker extends LinearLayout {
     interface Listener {
@@ -23,6 +21,7 @@ final class LevelPicker extends LinearLayout {
 
     private final GridView grid;
     private final Adapter adapter = new Adapter();
+    private int count;
     private int unlocked = 1;
     private int current = 1;
 
@@ -59,7 +58,8 @@ final class LevelPicker extends LinearLayout {
         addView(close, lp);
     }
 
-    void show(int unlocked, int current) {
+    void show(int count, int unlocked, int current) {
+        this.count = count;
         this.unlocked = unlocked;
         this.current = current;
         adapter.notifyDataSetChanged();
@@ -70,7 +70,7 @@ final class LevelPicker extends LinearLayout {
     private final class Adapter extends BaseAdapter {
         @Override
         public int getCount() {
-            return Levels.LAST;
+            return count;
         }
 
         @Override

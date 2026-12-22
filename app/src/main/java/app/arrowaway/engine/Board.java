@@ -6,21 +6,17 @@ import java.util.List;
 public final class Board {
     public static final int EMPTY = -1;
 
-    public final int width;
-    public final int height;
+    public final Shape shape;
     private final Arrow[] arrows;
-    private final boolean[] mask;
     private final boolean[] removed;
     private final int[] grid;
     private int remaining;
 
-    Board(int width, int height, boolean[] mask, List<Arrow> arrows) {
-        this.width = width;
-        this.height = height;
-        this.mask = mask;
+    Board(Shape shape, List<Arrow> arrows) {
+        this.shape = shape;
         this.arrows = arrows.toArray(new Arrow[0]);
         this.removed = new boolean[this.arrows.length];
-        this.grid = new int[width * height];
+        this.grid = new int[shape.cells];
         reset();
     }
 
@@ -53,26 +49,26 @@ public final class Board {
         return remaining == 0;
     }
 
-    /** True where the level's shape has a cell. */
-    public boolean inShape(int x, int y) {
-        return inside(x, y) && mask[y * width + x];
+    /** True where the puzzle's shape has a cell. */
+    public boolean inShape(int x, int y, int z) {
+        int c = shape.cell(x, y, z);
+        return c >= 0 && shape.mask[c];
     }
 
-    public int arrowAt(int x, int y) {
-        return inside(x, y) ? grid[y * width + x] : EMPTY;
+    public int arrowAt(int x, int y, int z) {
+        int c = shape.cell(x, y, z);
+        return c >= 0 ? grid[c] : EMPTY;
     }
 
     /** Free cells in front of the arrow before it hits another one, or -1 if the way out is clear. */
     public int distanceToBlocker(int id) {
         Arrow a = arrows[id];
-        int x = a.headX() + a.dx();
-        int y = a.headY() + a.dy();
         int free = 0;
-        while (inside(x, y)) {
-            if (grid[y * width + x] != EMPTY) return free;
+        int c = shape.step(a.cells[a.cells.length - 1], a.dir);
+        while (c >= 0) {
+            if (grid[c] != EMPTY) return free;
             free++;
-            x += a.dx();
-            y += a.dy();
+            c = shape.step(c, a.dir);
         }
         return -1;
     }
@@ -125,7 +121,40 @@ public final class Board {
         }
     }
 
-    private boolean inside(int x, int y) {
-        return x >= 0 && y >= 0 && x < width && y < height;
+    /** Swaps in an arrow that covers the same cells. For building boards only. */
+    void replace(Arrow arrow) {
+        arrows[arrow.id] = arrow;
+    }
+
+    int freeCount() {
+        int free = 0;
+        for (int i = 0; i < arrows.length; i++) {
+            if (canLeave(i)) free++;
+        }
+        return free;
+    }
+
+    /**
+     * How many rounds it takes to clear a fresh board when every free arrow leaves in each round:
+     * the length of the longest chain of arrows waiting for each other. -1 if it can't be cleared.
+     */
+    int longestChain() {
+        reset();
+        int rounds = 0;
+        boolean[] free = new boolean[arrows.length];
+        while (!isCleared()) {
+            int before = remaining;
+            for (int i = 0; i < arrows.length; i++) free[i] = canLeave(i);
+            for (int i = 0; i < arrows.length; i++) {
+                if (free[i]) remove(i);
+            }
+            if (remaining == before) {
+                rounds = -1;
+                break;
+            }
+            rounds++;
+        }
+        reset();
+        return rounds;
     }
 }

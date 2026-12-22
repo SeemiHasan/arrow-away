@@ -1,22 +1,39 @@
 package app.arrowaway.engine;
 
-/** An arrow lying on the grid. Cells run from tail to head; the head points along (dx, dy). */
+/** An arrow in the grid. Cells run from tail to head; the head points along (dx, dy, dz). */
 public final class Arrow {
-    public static final int[] DX = {0, 1, 0, -1};
-    public static final int[] DY = {-1, 0, 1, 0};
+    /** Directions come in opposite pairs: d and d ^ 1. The first four stay in a flat board. */
+    static final int[] DX = {0, 0, 1, -1, 0, 0};
+    static final int[] DY = {-1, 1, 0, 0, 0, 0};
+    static final int[] DZ = {0, 0, 0, 0, 1, -1};
 
     public final int id;
-    public final int dir;
     public final int color;
+    final int dir;
     final int[] cells;
-    final int width;
+    private final Shape shape;
 
-    Arrow(int id, int dir, int color, int[] cells, int width) {
+    Arrow(int id, int dir, int color, int[] cells, Shape shape) {
         this.id = id;
         this.dir = dir;
         this.color = color;
         this.cells = cells;
-        this.width = width;
+        this.shape = shape;
+    }
+
+    /** The same arrow with its head at the other end, or null if it would then run into itself. */
+    Arrow turned() {
+        int n = cells.length;
+        int[] reversed = new int[n];
+        for (int i = 0; i < n; i++) reversed[i] = cells[n - 1 - i];
+        int d = 0;
+        while (shape.step(cells[1], d) != cells[0]) d++;
+        for (int c = shape.step(cells[0], d); c >= 0; c = shape.step(c, d)) {
+            for (int own : cells) {
+                if (own == c) return null;
+            }
+        }
+        return new Arrow(id, d, color, reversed, shape);
     }
 
     public int length() {
@@ -24,11 +41,15 @@ public final class Arrow {
     }
 
     public int x(int i) {
-        return cells[i] % width;
+        return shape.x(cells[i]);
     }
 
     public int y(int i) {
-        return cells[i] / width;
+        return shape.y(cells[i]);
+    }
+
+    public int z(int i) {
+        return shape.z(cells[i]);
     }
 
     public int headX() {
@@ -39,11 +60,19 @@ public final class Arrow {
         return y(cells.length - 1);
     }
 
+    public int headZ() {
+        return z(cells.length - 1);
+    }
+
     public int dx() {
         return DX[dir];
     }
 
     public int dy() {
         return DY[dir];
+    }
+
+    public int dz() {
+        return DZ[dir];
     }
 }
