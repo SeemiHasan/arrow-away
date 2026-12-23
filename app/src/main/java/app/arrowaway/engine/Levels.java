@@ -20,41 +20,11 @@ public final class Levels {
         }
     }
 
-    /** The 3D figures, in the order they come up. */
-    public enum Figure {
-        CUBE(3, Shape.FULL),
-        PYRAMID(5, (u, v, w) -> Math.max(Math.abs(u), Math.abs(w)) <= (v + 1) / 2 + 0.12),
-        BALL(5, (u, v, w) -> u * u + v * v + w * w <= 1.05),
-        CROSS(5, (u, v, w) -> (Math.abs(u) < 0.42 ? 1 : 0) + (Math.abs(v) < 0.42 ? 1 : 0)
-                + (Math.abs(w) < 0.42 ? 1 : 0) >= 2),
-        DIAMOND(6, (u, v, w) -> Math.abs(u) + Math.abs(v) + Math.abs(w) <= 1.25),
-        RING(7, (u, v, w) -> {
-            double fromRing = Math.hypot(u, v) - 0.72;
-            return fromRing * fromRing + 0.35 * w * w <= 0.085;
-        }),
-        HEART(7, (u, v, w) -> {
-            double x = u * 1.2;
-            double y = 0.12 - v * 1.2;
-            double q = x * x + y * y + 1.5 * w * w - 1;
-            return q * q * q - x * x * y * y * y <= 0.02;
-        }),
-        HOURGLASS(6, (u, v, w) -> Math.max(Math.abs(u), Math.abs(w)) <= 0.3 + 0.75 * Math.abs(v)),
-        STAIRS(5, (u, v, w) -> v >= u - 0.05);
-
-        final int smallest;
-        final Shape.Test test;
-
-        Figure(int smallest, Shape.Test test) {
-            this.smallest = smallest;
-            this.test = test;
-        }
-    }
-
     /** Raised whenever the same level number starts to give a different board. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
-    private static final int LARGEST_CUBE = 8;
-    private static final int LARGEST_FIGURE = 9;
+    private static final int FIRST_FIGURE_CELLS = 96;
+    private static final int LARGEST_FIGURE_CELLS = 900;
 
     private Levels() {}
 
@@ -74,37 +44,36 @@ public final class Levels {
         int width = (int) Math.round(5 + 13 * grown + 6 * later);
         int height = (int) Math.round(6 + 21 * grown + 9 * later);
         int longest = (int) Math.round(5 + 4 * grown);
-        Shape shape = new Shape(width, height, 1, outline(level));
+        Shape shape = new FlatShape(width, height, outline(level));
         return LevelBuilder.build(shape, longest, level * 1_000_003L);
     }
 
     /** Every fifth level from 10 on is cut to an outline; the rest are full rectangles. */
-    private static Shape.Test outline(int level) {
-        if (level < 10 || level % 5 != 0) return Shape.FULL;
+    private static FlatShape.Outline outline(int level) {
+        if (level < 10 || level % 5 != 0) return FlatShape.FULL;
         switch (level / 5 % 4) {
             case 0: // oval
-                return (u, v, w) -> u * u + v * v <= 1.0;
+                return (u, v) -> u * u + v * v <= 1.0;
             case 1: // diamond
-                return (u, v, w) -> Math.abs(u) + Math.abs(v) <= 1.08;
+                return (u, v) -> Math.abs(u) + Math.abs(v) <= 1.08;
             case 2: // heart
-                return (u, v, w) -> {
+                return (u, v) -> {
                     double x = u * 1.18;
                     double y = 0.12 - v * 1.18;
                     double q = x * x + y * y - 1;
                     return q * q * q - x * x * y * y * y <= 0.02;
                 };
             default: // hourglass
-                return (u, v, w) -> Math.abs(u) <= 0.42 + 0.62 * Math.abs(v);
+                return (u, v) -> Math.abs(u) <= 0.42 + 0.62 * Math.abs(v);
         }
     }
 
+    /** Figures grow from about 96 cells to about 900 at level 35, and then stay that big. */
     private static Board figure(int level) {
-        Figure figure = figureOf(level);
-        int round = (level - 1) / Figure.values().length;
-        int largest = figure == Figure.CUBE ? LARGEST_CUBE : LARGEST_FIGURE;
-        int size = Math.min(largest, figure.smallest + round);
-        int longest = Math.min(9, 3 + size / 2 + round / 2);
-        Shape shape = new Shape(size, size, size, figure.test);
-        return LevelBuilder.build(shape, longest, 7_777_777L + level * 1_000_003L);
+        double grown = Math.min(1, (level - 1) / 34.0);
+        int cells = (int) (FIRST_FIGURE_CELLS + grown * (LARGEST_FIGURE_CELLS - FIRST_FIGURE_CELLS));
+        int longest = (int) Math.round(6 + 4 * grown);
+        return LevelBuilder.build(
+                figureOf(level).withAbout(cells), longest, 7_777_777L + level * 1_000_003L);
     }
 }

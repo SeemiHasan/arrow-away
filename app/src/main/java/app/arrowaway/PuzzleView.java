@@ -117,8 +117,12 @@ abstract class PuzzleView extends View {
         return shift[id];
     }
 
-    final int colorOf(int id) {
-        return bumping[id] ? blockedColor : colors[board.arrow(id).color];
+    final boolean isBumping(int id) {
+        return bumping[id];
+    }
+
+    final boolean isHinted(int id) {
+        return id == hinted;
     }
 
     /** How much thicker than normal to draw an arrow: more than 1 only for the hinted one. */

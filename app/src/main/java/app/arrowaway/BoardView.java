@@ -9,6 +9,7 @@ import android.graphics.PathMeasure;
 
 import app.arrowaway.engine.Arrow;
 import app.arrowaway.engine.Board;
+import app.arrowaway.engine.FlatShape;
 
 /** The flat board. Pinch to zoom in, then drag to move around. */
 final class BoardView extends PuzzleView {
@@ -21,6 +22,7 @@ final class BoardView extends PuzzleView {
     private final PathMeasure measure = new PathMeasure();
     private final int maxCell;
 
+    private FlatShape grid;
     private float cell;
     private float left;
     private float top;
@@ -41,8 +43,9 @@ final class BoardView extends PuzzleView {
     @Override
     void onLayoutPuzzle() {
         int pad = Ui.dp(getContext(), 14);
-        int columns = board.shape.width;
-        int rows = board.shape.height;
+        grid = (FlatShape) board.shape;
+        int columns = grid.width;
+        int rows = grid.height;
         cell = Math.max(1f, Math.min(maxCell, Math.min(
                 (getWidth() - 2f * pad) / columns, (getHeight() - 2f * pad) / rows)));
         left = (getWidth() - cell * columns) / 2f;
@@ -84,11 +87,9 @@ final class BoardView extends PuzzleView {
         canvas.save();
         canvas.translate(panX, panY);
         canvas.scale(zoom, zoom);
-        for (int y = 0; y < board.shape.height; y++) {
-            for (int x = 0; x < board.shape.width; x++) {
-                if (board.inShape(x, y, 0) && board.arrowAt(x, y, 0) == Board.EMPTY) {
-                    canvas.drawCircle(centerX(x), centerY(y), cell * 0.06f, dot);
-                }
+        for (int c = 0; c < grid.cells; c++) {
+            if (grid.inOutline(c) && board.arrowAt(c) == Board.EMPTY) {
+                canvas.drawCircle(centerX(grid.x(c)), centerY(grid.y(c)), cell * 0.06f, dot);
             }
         }
         for (int i = 0; i < board.arrowCount(); i++) {
@@ -99,34 +100,39 @@ final class BoardView extends PuzzleView {
 
     private void drawArrow(Canvas canvas, int id) {
         Arrow a = board.arrow(id);
-        int color = colorOf(id);
+        int color = isBumping(id) ? blockedColor : colors[a.color];
         line.setColor(color);
         head.setColor(color);
         float grow = swell(id);
         line.setStrokeWidth(cell * 0.27f * grow);
 
         float slide = shiftOf(id) * cell;
-        float hx = centerX(a.headX());
-        float hy = centerY(a.headY());
+        int end = a.cell(a.length() - 1);
+        int dx = FlatShape.dx(a.dir);
+        int dy = FlatShape.dy(a.dir);
+        float hx = centerX(grid.x(end));
+        float hy = centerY(grid.y(end));
         track.rewind();
-        track.moveTo(centerX(a.x(0)), centerY(a.y(0)));
-        for (int k = 1; k < a.length(); k++) track.lineTo(centerX(a.x(k)), centerY(a.y(k)));
-        if (slide > 0) track.lineTo(hx + a.dx() * slide, hy + a.dy() * slide);
+        track.moveTo(centerX(grid.x(a.cell(0))), centerY(grid.y(a.cell(0))));
+        for (int k = 1; k < a.length(); k++) {
+            track.lineTo(centerX(grid.x(a.cell(k))), centerY(grid.y(a.cell(k))));
+        }
+        if (slide > 0) track.lineTo(hx + dx * slide, hy + dy * slide);
         measure.setPath(track, false);
         segment.rewind();
         // Stop short of the tip so the round end stays hidden under the head.
         measure.getSegment(slide, measure.getLength() - cell * 0.1f, segment, true);
         canvas.drawPath(segment, line);
 
-        float x = hx + a.dx() * slide;
-        float y = hy + a.dy() * slide;
+        float x = hx + dx * slide;
+        float y = hy + dy * slide;
         float reach = cell * 0.32f * grow;
         float half = cell * 0.27f * grow;
         float back = cell * 0.08f;
         triangle.rewind();
-        triangle.moveTo(x + a.dx() * reach, y + a.dy() * reach);
-        triangle.lineTo(x - a.dx() * back - a.dy() * half, y - a.dy() * back + a.dx() * half);
-        triangle.lineTo(x - a.dx() * back + a.dy() * half, y - a.dy() * back - a.dx() * half);
+        triangle.moveTo(x + dx * reach, y + dy * reach);
+        triangle.lineTo(x - dx * back - dy * half, y - dy * back + dx * half);
+        triangle.lineTo(x - dx * back + dy * half, y - dy * back - dx * half);
         triangle.close();
         canvas.drawPath(triangle, head);
     }
@@ -138,13 +144,13 @@ final class BoardView extends PuzzleView {
         float py = (viewY - panY) / zoom;
         int cx = (int) Math.floor((px - left) / cell);
         int cy = (int) Math.floor((py - top) / cell);
-        int exact = board.arrowAt(cx, cy, 0);
+        int exact = arrowIn(cx, cy);
         if (exact != Board.EMPTY) return exact;
         int best = Board.EMPTY;
         double bestDistance = cell * 0.95;
         for (int y = cy - 1; y <= cy + 1; y++) {
             for (int x = cx - 1; x <= cx + 1; x++) {
-                int id = board.arrowAt(x, y, 0);
+                int id = arrowIn(x, y);
                 double d = Math.hypot(centerX(x) - px, centerY(y) - py);
                 if (id != Board.EMPTY && d < bestDistance) {
                     bestDistance = d;
@@ -153,6 +159,11 @@ final class BoardView extends PuzzleView {
             }
         }
         return best;
+    }
+
+    private int arrowIn(int x, int y) {
+        int c = grid.cell(x, y);
+        return c < 0 ? Board.EMPTY : board.arrowAt(c);
     }
 
     private float centerX(int x) {

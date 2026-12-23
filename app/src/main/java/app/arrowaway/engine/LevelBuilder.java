@@ -37,7 +37,7 @@ final class LevelBuilder {
 
     private LevelBuilder(Shape shape, int longest, Random random) {
         this.shape = shape;
-        this.directions = shape.directions();
+        this.directions = shape.directions;
         this.longest = longest;
         this.random = random;
         this.grid = new int[shape.cells];
@@ -94,7 +94,7 @@ final class LevelBuilder {
         int cells = 0;
         int filled = 0;
         for (int c = 0; c < shape.cells; c++) {
-            if (shape.mask[c]) cells++;
+            if (usable(c)) cells++;
             if (grid[c] != Board.EMPTY) filled++;
         }
         double n = board.arrowCount();
@@ -137,7 +137,7 @@ final class LevelBuilder {
             int dir = start % directions;
             int[] body = grow(start / directions, dir);
             double score = 0.3 * body.length + 3.0 * newlyBlocked(body)
-                    + 0.4 * wayOutLength(body[0], dir) - 2.0 * strandedAround(body)
+                    + 0.4 * shape.wayOut(body[0], dir).length - 2.0 * strandedAround(body)
                     + meanInset(body)
                     + random.nextDouble();
             if (score > bestScore) {
@@ -151,9 +151,7 @@ final class LevelBuilder {
             grid[c] = id;
             for (int other : waysOut.get(c)) free.set(other, false);
         }
-        for (int c = shape.step(best[0], bestDir); c >= 0; c = shape.step(c, bestDir)) {
-            waysOut.get(c).add(id);
-        }
+        for (int over : shape.wayOut(best[0], bestDir)) waysOut.get(Shape.cellOf(over)).add(id);
         bodies.add(best);
         dirs.add(bestDir);
         free.add(true);
@@ -163,18 +161,18 @@ final class LevelBuilder {
     /** Walks backwards from the head through open cells, never crossing the arrow's own way out. */
     private int[] grow(int head, int dir) {
         stampId++;
-        for (int c = head; c >= 0; c = shape.step(c, dir)) stamp[c] = stampId;
+        stamp[head] = stampId;
+        for (int over : shape.wayOut(head, dir)) stamp[Shape.cellOf(over)] = stampId;
         int target = 2 + random.nextInt(longest - 1);
         int[] body = new int[target];
-        int heading = dir ^ 1;
-        int current = shape.step(head, heading);
+        int current = shape.step(head, dir ^ 1);
+        int heading = headingAfter(head, current);
         body[0] = head;
         body[1] = current;
         stamp[current] = stampId;
         int n = 2;
         while (n < target) {
             int next = -1;
-            int nextDir = 0;
             double bestScore = Double.NEGATIVE_INFINITY;
             for (int d = 0; d < directions; d++) {
                 int c = shape.step(current, d);
@@ -184,16 +182,23 @@ final class LevelBuilder {
                 if (score > bestScore) {
                     bestScore = score;
                     next = c;
-                    nextDir = d;
                 }
             }
             if (next < 0) break;
+            heading = headingAfter(current, next);
             current = next;
-            heading = nextDir;
             stamp[current] = stampId;
             body[n++] = current;
         }
         return Arrays.copyOf(body, n);
+    }
+
+    /** Which way is straight on after stepping between two cells, even around an edge. */
+    private int headingAfter(int from, int to) {
+        for (int d = 0; d < directions; d++) {
+            if (shape.step(to, d) == from) return d ^ 1;
+        }
+        return 0;
     }
 
     /** Fills leftover gaps by lengthening tails where that keeps the winning order intact. */
@@ -259,31 +264,34 @@ final class LevelBuilder {
     }
 
     private boolean wayOutIsClear(int cell, int d) {
-        for (int c = shape.step(cell, d); c >= 0; c = shape.step(c, d)) {
-            if (grid[c] != Board.EMPTY) return false;
+        int[] way = shape.wayOut(cell, d);
+        if (way == null) return false;
+        for (int over : way) {
+            if (grid[Shape.cellOf(over)] != Board.EMPTY) return false;
         }
         return true;
     }
 
-    private int wayOutLength(int cell, int d) {
-        int n = 0;
-        for (int c = shape.step(cell, d); c >= 0; c = shape.step(c, d)) n++;
-        return n;
-    }
-
-    /** How far inside the box the body lies. Inner cells must be filled before they are walled in. */
+    /** How far inside its board or face the body lies. Inner cells must be filled first. */
     private double meanInset(int[] body) {
         int total = 0;
         for (int c : body) {
             int inset = Integer.MAX_VALUE;
-            for (int d = 0; d < directions; d++) inset = Math.min(inset, wayOutLength(c, d));
-            total += inset;
+            for (int d = 0; d < directions; d++) {
+                int[] way = shape.wayOut(c, d);
+                if (way != null) inset = Math.min(inset, way.length);
+            }
+            total += inset == Integer.MAX_VALUE ? 0 : inset;
         }
         return (double) total / body.length;
     }
 
     private boolean isOpen(int c) {
-        return shape.mask[c] && grid[c] == Board.EMPTY;
+        return usable(c) && grid[c] == Board.EMPTY;
+    }
+
+    private boolean usable(int c) {
+        return !(shape instanceof FlatShape) || ((FlatShape) shape).inOutline(c);
     }
 
     /** The colour least used by the arrows it touches, so neighbours are easy to tell apart. */

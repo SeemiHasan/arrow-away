@@ -8,6 +8,8 @@
     <color name="on_primary">#10151F</color>
     <color name="ripple">#33FFFFFF</color>
     <color name="dot">#364156</color>
+    <color name="solid">#3A465C</color>
+    <color name="active">#7DB4FF</color>
     <color name="blocked">#FF5C69</color>
     <color name="arrow_1">#E8EDF6</color>
     <color name="arrow_2">#6BA6F7</color>

@@ -1,15 +1,11 @@
 package app.arrowaway.engine;
 
-/** An arrow in the grid. Cells run from tail to head; the head points along (dx, dy, dz). */
+/** An arrow lying on a shape. Its cells run from tail to head. */
 public final class Arrow {
-    /** Directions come in opposite pairs: d and d ^ 1. The first four stay in a flat board. */
-    static final int[] DX = {0, 0, 1, -1, 0, 0};
-    static final int[] DY = {-1, 1, 0, 0, 0, 0};
-    static final int[] DZ = {0, 0, 0, 0, 1, -1};
-
     public final int id;
     public final int color;
-    final int dir;
+    /** The direction the head points in. */
+    public final int dir;
     final int[] cells;
     private final Shape shape;
 
@@ -21,58 +17,51 @@ public final class Arrow {
         this.shape = shape;
     }
 
-    /** The same arrow with its head at the other end, or null if it would then run into itself. */
-    Arrow turned() {
-        int n = cells.length;
-        int[] reversed = new int[n];
-        for (int i = 0; i < n; i++) reversed[i] = cells[n - 1 - i];
-        int d = 0;
-        while (shape.step(cells[1], d) != cells[0]) d++;
-        for (int c = shape.step(cells[0], d); c >= 0; c = shape.step(c, d)) {
-            for (int own : cells) {
-                if (own == c) return null;
-            }
-        }
-        return new Arrow(id, d, color, reversed, shape);
-    }
-
     public int length() {
         return cells.length;
     }
 
-    public int x(int i) {
-        return shape.x(cells[i]);
+    public int cell(int i) {
+        return cells[i];
     }
 
-    public int y(int i) {
-        return shape.y(cells[i]);
+    int head() {
+        return cells[cells.length - 1];
     }
 
-    public int z(int i) {
-        return shape.z(cells[i]);
+    /** The side of cell i that the arrow leaves by on its way to the head. */
+    public int exit(int i) {
+        return i == cells.length - 1 ? dir : side(cells[i], cells[i + 1]);
     }
 
-    public int headX() {
-        return x(cells.length - 1);
+    /** The side of cell i that the arrow comes in by, or -1 at the tail. */
+    public int entry(int i) {
+        return i == 0 ? -1 : side(cells[i], cells[i - 1]);
     }
 
-    public int headY() {
-        return y(cells.length - 1);
+    private int side(int from, int to) {
+        for (int d = 0; d < shape.directions; d++) {
+            if (shape.step(from, d) == to) return d;
+        }
+        throw new IllegalStateException("cells don't touch");
     }
 
-    public int headZ() {
-        return z(cells.length - 1);
-    }
-
-    public int dx() {
-        return DX[dir];
-    }
-
-    public int dy() {
-        return DY[dir];
-    }
-
-    public int dz() {
-        return DZ[dir];
+    /**
+     * The same arrow with its head at the other end, or null if it could then never leave: it would
+     * run into itself or into the shape.
+     */
+    Arrow turned() {
+        int n = cells.length;
+        int[] reversed = new int[n];
+        for (int i = 0; i < n; i++) reversed[i] = cells[n - 1 - i];
+        int d = side(cells[0], cells[1]) ^ 1;
+        int[] way = shape.wayOut(cells[0], d);
+        if (way == null) return null;
+        for (int over : way) {
+            for (int own : cells) {
+                if (own == Shape.cellOf(over)) return null;
+            }
+        }
+        return new Arrow(id, d, color, reversed, shape);
     }
 }

@@ -32,14 +32,20 @@ final class Progress {
 
     Progress(Context context) {
         prefs = context.getSharedPreferences("progress", Context.MODE_PRIVATE);
-        if (readInt(KEY_VERSION, 1, 1, Levels.VERSION) != Levels.VERSION) {
-            // The levels changed, so half-played boards no longer fit. Unlocked levels stay.
-            prefs.edit()
-                    .remove(KEY_BOARD).remove(KEY_HEARTS).remove(KEY_HINTS)
-                    .putInt(KEY_VERSION, Levels.VERSION)
-                    .apply();
-        }
+        int version = readInt(KEY_VERSION, 1, 1, Levels.VERSION);
+        // When levels change, half-played boards no longer fit. Unlocked levels stay.
+        if (version < 2) forgetBoard(Levels.Mode.FLAT);
+        if (version < 3) forgetBoard(Levels.Mode.FIGURE);
         read(readInt(KEY_FIGURES, 0, 0, 1) == 1 ? Levels.Mode.FIGURE : Levels.Mode.FLAT);
+    }
+
+    private void forgetBoard(Levels.Mode changed) {
+        prefs.edit()
+                .remove(key(changed, KEY_BOARD))
+                .remove(key(changed, KEY_HEARTS))
+                .remove(key(changed, KEY_HINTS))
+                .putInt(KEY_VERSION, Levels.VERSION)
+                .apply();
     }
 
     void switchTo(Levels.Mode newMode) {
@@ -49,15 +55,15 @@ final class Progress {
 
     private void read(Levels.Mode newMode) {
         mode = newMode;
-        unlocked = readInt(key(KEY_UNLOCKED), 1, 1, mode.last);
-        level = readInt(key(KEY_LEVEL), 1, 1, unlocked);
-        hearts = readInt(key(KEY_HEARTS), MAX_HEARTS, 0, MAX_HEARTS);
-        hints = readInt(key(KEY_HINTS), MAX_HINTS, 0, MAX_HINTS);
-        board = readString(key(KEY_BOARD));
+        unlocked = readInt(key(mode, KEY_UNLOCKED), 1, 1, mode.last);
+        level = readInt(key(mode, KEY_LEVEL), 1, 1, unlocked);
+        hearts = readInt(key(mode, KEY_HEARTS), MAX_HEARTS, 0, MAX_HEARTS);
+        hints = readInt(key(mode, KEY_HINTS), MAX_HINTS, 0, MAX_HINTS);
+        board = readString(key(mode, KEY_BOARD));
     }
 
     /** The flat mode keeps the names it had before there were two modes. */
-    private String key(String name) {
+    private static String key(Levels.Mode mode, String name) {
         return mode == Levels.Mode.FIGURE ? "figure_" + name : name;
     }
 
@@ -76,11 +82,11 @@ final class Progress {
 
     void save() {
         prefs.edit()
-                .putInt(key(KEY_UNLOCKED), unlocked)
-                .putInt(key(KEY_LEVEL), level)
-                .putInt(key(KEY_HEARTS), hearts)
-                .putInt(key(KEY_HINTS), hints)
-                .putString(key(KEY_BOARD), board)
+                .putInt(key(mode, KEY_UNLOCKED), unlocked)
+                .putInt(key(mode, KEY_LEVEL), level)
+                .putInt(key(mode, KEY_HEARTS), hearts)
+                .putInt(key(mode, KEY_HINTS), hints)
+                .putString(key(mode, KEY_BOARD), board)
                 .apply();
     }
 

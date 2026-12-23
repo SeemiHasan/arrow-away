@@ -2,6 +2,7 @@ package app.arrowaway.engine;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.BeforeClass;
@@ -52,16 +53,16 @@ public class LevelsTest {
                 int n = a.length();
                 assertTrue(n >= 2);
                 for (int k = 0; k < n; k++) {
-                    assertTrue(board.inShape(a.x(k), a.y(k), a.z(k)));
-                    int c = board.shape.cell(a.x(k), a.y(k), a.z(k));
+                    int c = a.cell(k);
                     assertFalse("shared cell", seen[c]);
                     seen[c] = true;
-                    assertTrue(k == 0 || Math.abs(a.x(k) - a.x(k - 1)) + Math.abs(a.y(k) - a.y(k - 1))
-                            + Math.abs(a.z(k) - a.z(k - 1)) == 1);
+                    assertEquals(id, board.arrowAt(c));
+                    assertTrue(k == 0 || board.shape.step(a.cell(k - 1), a.exit(k - 1)) == c);
+                    assertTrue(k == 0 || board.shape.step(c, a.entry(k)) == a.cell(k - 1));
                 }
-                assertEquals(a.dx(), a.x(n - 1) - a.x(n - 2));
-                assertEquals(a.dy(), a.y(n - 1) - a.y(n - 2));
-                assertEquals(a.dz(), a.z(n - 1) - a.z(n - 2));
+                assertEquals("the head points straight on", a.dir ^ 1, a.entry(n - 1));
+                assertNotNull("the head points into a wall",
+                        board.shape.wayOut(a.cell(n - 1), a.dir));
             }
         }
     }
@@ -83,11 +84,7 @@ public class LevelsTest {
         Board a = Levels.create(Levels.Mode.FLAT, 37);
         Board b = Levels.create(Levels.Mode.FLAT, 37);
         assertEquals(a.arrowCount(), b.arrowCount());
-        for (int y = 0; y < a.shape.height; y++) {
-            for (int x = 0; x < a.shape.width; x++) {
-                assertEquals(a.arrowAt(x, y, 0), b.arrowAt(x, y, 0));
-            }
-        }
+        for (int c = 0; c < a.shape.cells; c++) assertEquals(a.arrowAt(c), b.arrowAt(c));
     }
 
     @Test

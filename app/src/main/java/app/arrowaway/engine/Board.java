@@ -49,26 +49,16 @@ public final class Board {
         return remaining == 0;
     }
 
-    /** True where the puzzle's shape has a cell. */
-    public boolean inShape(int x, int y, int z) {
-        int c = shape.cell(x, y, z);
-        return c >= 0 && shape.mask[c];
-    }
-
-    public int arrowAt(int x, int y, int z) {
-        int c = shape.cell(x, y, z);
-        return c >= 0 ? grid[c] : EMPTY;
+    /** The arrow lying on a cell, or EMPTY. */
+    public int arrowAt(int cell) {
+        return cell < 0 ? EMPTY : grid[cell];
     }
 
     /** Free cells in front of the arrow before it hits another one, or -1 if the way out is clear. */
     public int distanceToBlocker(int id) {
         Arrow a = arrows[id];
-        int free = 0;
-        int c = shape.step(a.cells[a.cells.length - 1], a.dir);
-        while (c >= 0) {
-            if (grid[c] != EMPTY) return free;
-            free++;
-            c = shape.step(c, a.dir);
+        for (int over : shape.wayOut(a.head(), a.dir)) {
+            if (grid[Shape.cellOf(over)] != EMPTY) return Shape.distanceOf(over) - 1;
         }
         return -1;
     }

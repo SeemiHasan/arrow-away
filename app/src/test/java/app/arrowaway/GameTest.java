@@ -15,6 +15,7 @@ import android.view.MotionEvent;
 import android.widget.TextView;
 
 import app.arrowaway.engine.Board;
+import app.arrowaway.engine.Figure;
 import app.arrowaway.engine.Levels;
 
 import org.junit.Test;
@@ -62,7 +63,7 @@ public class GameTest {
         p.screenshot("figure1");
         p.clearLevel(new Random(1));
         p.press("Next level");
-        assertNotNull(p.text("Level 2: Pyramid"));
+        assertNotNull(p.text("Level 2: Tower"));
         assertEquals(1, saved().getInt("unlocked", 1));
         p.press("Flat");
         assertNotNull(p.text("Level 1"));
@@ -79,7 +80,7 @@ public class GameTest {
     @Test
     public void threeBlockedTapsLoseAndTryAgainResets() throws Exception {
         for (Levels.Mode mode : Levels.Mode.values()) {
-            Player.jumpTo(mode, 1);
+            Player.jumpTo(mode, 9);
             String hearts = mode == Levels.Mode.FIGURE ? "figure_hearts" : "hearts";
             Player p = new Player();
             for (int i = 0; i < 3; i++) {
@@ -89,7 +90,7 @@ public class GameTest {
             assertEquals(0, saved().getInt(hearts, -1));
             p.screenshot("lost_" + mode);
             int before = p.board().remaining();
-            p.tapArrow(p.freeArrows().get(0));
+            p.tapArrow(p.freeArrowInSight());
             assertEquals("the board must be locked", before, p.board().remaining());
             p.press("Try again");
             assertEquals(3, saved().getInt(hearts, -1));
@@ -108,6 +109,25 @@ public class GameTest {
         assertTrue(p.shows(red));
         p.settle();
         assertFalse(p.shows(red));
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    public void anArrowFliesStraightOffItsFace() throws Exception {
+        Player.jumpTo(Levels.Mode.FIGURE, 9);
+        Player p = new Player();
+        int blue = p.activity.getColor(R.color.active);
+        ShadowChoreographer.setPaused(true);
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
+        for (int i = 0; i < 4; i++) {
+            int id = p.freeArrowInSight();
+            p.tapArrow(id);
+            for (int k = 0; k < 24; k++) ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS);
+            assertTrue(p.shows(blue));
+            p.screenshot("flying_" + id);
+            p.settle();
+            assertFalse(p.shows(blue));
+        }
     }
 
     @Test
@@ -212,6 +232,24 @@ public class GameTest {
     }
 
     @Test
+    public void newFiguresKeepFlatGamesAndUnlockedFigures() {
+        Player p = new Player();
+        p.tapArrow(p.freeArrows().get(0));
+        p.settle();
+        String flat = p.board().saveState();
+        saved().edit().putInt("levels_version", 2).putInt("figure_unlocked", 12)
+                .putInt("figure_level", 5).putInt("figure_hearts", 1)
+                .putString("figure_board", "0110").commit();
+        p = new Player();
+        assertEquals(flat, p.board().saveState());
+        p.press("3D");
+        assertNotNull(p.text("Level 5: Frame"));
+        assertEquals(p.board().arrowCount(), p.board().remaining());
+        assertEquals(12, saved().getInt("figure_unlocked", 0));
+        assertFalse(saved().contains("figure_hearts"));
+    }
+
+    @Test
     public void touchesThroughAnOverlayAreIgnored() {
         Player p = new Player();
         float[] at = p.reach(p.freeArrows().get(0));
@@ -237,6 +275,19 @@ public class GameTest {
         Context c = RuntimeEnvironment.getApplication();
         assertNull(c.getPackageManager().getPackageInfo(
                 c.getPackageName(), PackageManager.GET_PERMISSIONS).requestedPermissions);
+    }
+
+    @Test
+    public void aHintTurnsTheFigureUntilTheArrowCanBeTapped() {
+        for (int level = 25; level < 37; level++) { // each figure once
+            Player.jumpTo(Levels.Mode.FIGURE, level);
+            Player p = new Player();
+            for (int id = 0; id < p.board().arrowCount(); id += 9) {
+                p.puzzle().showHint(id);
+                p.settle();
+                assertTrue("level " + level + " arrow " + id, p.isInSight(id));
+            }
+        }
     }
 
     @Test
@@ -267,8 +318,8 @@ public class GameTest {
     @Test
     @Config(qualifiers = "w360dp-h640dp-night-xhdpi")
     public void picturesOfEveryFigure() throws Exception {
-        for (Levels.Figure figure : Levels.Figure.values()) {
-            Player.jumpTo(Levels.Mode.FIGURE, 28 + figure.ordinal());
+        for (Figure figure : Figure.values()) {
+            Player.jumpTo(Levels.Mode.FIGURE, 25 + figure.ordinal());
             new Player().screenshot("figure_" + figure);
         }
     }

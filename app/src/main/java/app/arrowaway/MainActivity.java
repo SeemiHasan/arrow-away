@@ -200,6 +200,7 @@ public final class MainActivity extends Activity
     private void show(Board built) {
         board = built;
         board.restoreState(progress.board);
+        figureView.setTone(Levels.figureOf(progress.level).ordinal());
         figureView.resetTurn();
         puzzleView().setBoard(board);
         refresh();

@@ -1,59 +1,78 @@
 package app.arrowaway.engine;
 
-/** The cells a puzzle is made of, inside a width x height x depth box. Flat boards have depth 1. */
-public final class Shape {
-    interface Test {
-        /** u, v and w run from -1 to 1 across the box; y points down. */
-        boolean contains(double u, double v, double w);
+/**
+ * The cells arrows lie on, how they connect, and the straight way out from each one. Directions are
+ * numbered 0 to 5 in opposite pairs, d and d ^ 1; see DX, DY and DZ.
+ */
+public abstract class Shape {
+    static final int[] DX = {0, 0, 1, -1, 0, 0};
+    static final int[] DY = {-1, 1, 0, 0, 0, 0};
+    static final int[] DZ = {0, 0, 0, 0, 1, -1};
+
+    public final int cells;
+    final int directions;
+    private final int[] next;
+    private final int[][] waysOut;
+
+    Shape(int cells, int directions) {
+        this.cells = cells;
+        this.directions = directions;
+        this.next = new int[cells * directions];
+        this.waysOut = new int[cells * directions][];
     }
 
-    static final Test FULL = (u, v, w) -> true;
-
-    public final int width;
-    public final int height;
-    public final int depth;
-    final int cells;
-    final boolean[] mask;
-
-    Shape(int width, int height, int depth, Test test) {
-        this.width = width;
-        this.height = height;
-        this.depth = depth;
-        this.cells = width * height * depth;
-        this.mask = new boolean[cells];
+    /** Works out all connections once. Subclasses call this when they are ready to answer. */
+    final void connect() {
         for (int c = 0; c < cells; c++) {
-            mask[c] = test.contains(across(x(c), width), across(y(c), height), across(z(c), depth));
+            for (int d = 0; d < directions; d++) {
+                next[c * directions + d] = findNext(c, d);
+                waysOut[c * directions + d] = findWayOut(c, d);
+            }
         }
     }
 
-    private static double across(int i, int size) {
-        return (2.0 * i + 1 - size) / size;
+    public static int dx(int d) {
+        return DX[d];
     }
 
-    int directions() {
-        return depth == 1 ? 4 : 6;
+    public static int dy(int d) {
+        return DY[d];
     }
 
-    int x(int c) {
-        return c % width;
+    public static int dz(int d) {
+        return DZ[d];
     }
 
-    int y(int c) {
-        return c / width % height;
+    abstract int findNext(int c, int d);
+
+    abstract int[] findWayOut(int c, int d);
+
+    /** The neighbouring cell on that side, or -1. On a solid it may lie around an edge. */
+    public final int step(int c, int d) {
+        return next[c * directions + d];
     }
 
-    int z(int c) {
-        return c / (width * height);
+    /**
+     * What an arrow leaving this cell passes over, nearest first, each packed as a cell and its
+     * distance. Null if arrows can't leave this way at all.
+     */
+    final int[] wayOut(int c, int d) {
+        return waysOut[c * directions + d];
     }
 
-    /** The cell's index, or -1 outside the box. */
-    int cell(int x, int y, int z) {
-        return x < 0 || y < 0 || z < 0 || x >= width || y >= height || z >= depth
-                ? -1 : (z * height + y) * width + x;
+    static int pack(int cell, int distance) {
+        return distance << 16 | cell;
     }
 
-    /** The next cell in a direction, or -1 past the edge of the box. */
-    int step(int c, int d) {
-        return cell(x(c) + Arrow.DX[d], y(c) + Arrow.DY[d], z(c) + Arrow.DZ[d]);
+    static int cellOf(int packed) {
+        return packed & 0xFFFF;
+    }
+
+    static int distanceOf(int packed) {
+        return packed >>> 16;
+    }
+
+    static int[] trim(int[] list, int n) {
+        return java.util.Arrays.copyOf(list, n);
     }
 }

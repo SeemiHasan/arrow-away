@@ -160,12 +160,13 @@ final class Player {
 
     private void turnFigure(int step) {
         float far = puzzle().getWidth() * 0.35f;
-        drag(puzzle().getWidth() / 2f, puzzle().getHeight() / 2f, far, step % 4 == 3 ? far : 0);
+        boolean sideways = step % 11 < 5; // once around, then once over the top
+        drag(puzzle().getWidth() / 2f, puzzle().getHeight() / 2f, sideways ? far : 0, sideways ? 0 : far);
     }
 
     /** A point where a tap plays this arrow, turning a figure until the arrow can be reached. */
     float[] reach(int id) {
-        for (int turn = 0; turn < 14; turn++) {
+        for (int turn = 0; turn < 22; turn++) {
             float[] at = inReach().get(id);
             if (at != null) return at;
             turnFigure(turn);
@@ -176,6 +177,19 @@ final class Player {
     void tapArrow(int id) {
         float[] at = reach(id);
         tap(at[0], at[1], 0);
+    }
+
+    boolean isInSight(int id) {
+        return inReach().containsKey(id);
+    }
+
+    /** A free arrow that can be tapped without turning the figure. */
+    int freeArrowInSight() {
+        Map<Integer, float[]> points = inReach();
+        for (int id : freeArrows()) {
+            if (points.containsKey(id)) return id;
+        }
+        throw new AssertionError("nothing free in sight");
     }
 
     int blockedArrow() {
@@ -206,7 +220,7 @@ final class Player {
                 if (at != null && puzzle().arrowAt(at[0], at[1]) == id) choices.add(id);
             }
             if (choices.isEmpty()) {
-                assertTrue("no free arrow can be reached from any side", turns < 14);
+                assertTrue("no free arrow can be reached from any side", turns < 22);
                 if (turns > 0) turnFigure(turns);
                 turns++;
                 points = inReach();
